@@ -5,6 +5,7 @@ WeightedEhrhartPolynomial::usage = "WeightedEhrhartPolynomial[result] or Weighte
 EvaluateParametricCount::usage = "EvaluateParametricCount[result, values] substitutes the parameter values into the polynomial returned by ParametricWeightedIntegerPointCount.";
 ToddOperator::usage = "ToddOperator[expr, vars] applies the (multi-variate) Todd operator with respect to the perturbation variables vars.";
 WeightedHStarPolynomial::usage = "WeightedHStarPolynomial[result] or WeightedHStarPolynomial[A, b0, w] returns the weighted h^*-polynomial h_{P,w}^*(z).";
+WeightedHStarDilateAnalysis::usage = "WeightedHStarDilateAnalysis[result, baseValues, dilates] studies h^*_{rP,w}(z) for the supplied scales r.";
 
 Begin["`Private`"];
 
@@ -16,6 +17,7 @@ ParametricWeightedIntegerPointCount::simplices = "Failed to build a triangulatio
 EvaluateParametricCount::params = "Expected `1` parameter values for substitution.";
 WeightedEhrhartPolynomial::assoc = "WeightedEhrhartPolynomial received an association without a parametric polynomial.";
 WeightedHStarPolynomial::dim = "Unable to determine the polytope dimension and weight degree needed for the weighted h^* computation.";
+WeightedHStarDilateAnalysis::params = "Expected `1` parameter values for the base right-hand side.";
 
 Options[ParametricWeightedIntegerPointCount] = {
     "ParameterSymbols" -> Automatic,
@@ -28,6 +30,10 @@ Options[ParametricWeightedIntegerPointCount] = {
 
 Options[WeightedEhrhartPolynomial] = {"ScaleSymbol" -> Symbol["t"]};
 Options[WeightedHStarPolynomial] = {"SeriesVariable" -> Symbol["z"]};
+Options[WeightedHStarDilateAnalysis] = {
+    "WorkingPrecision" -> 50,
+    "RootTolerance" -> 10^-8
+};
 
 ParametricWeightedIntegerPointCount[A_List?MatrixQ, b0_List, weight_, opts : OptionsPattern[]] := Module[
     {
@@ -158,6 +164,58 @@ WeightedHStarPolynomial[A_List?MatrixQ, b0_List, weight_, opts : OptionsPattern[
     ehrhart = WeightedEhrhartPolynomial[A, b0, weight];
     If[ehrhart === $Failed, Return[$Failed]];
     WeightedHStarPolynomial[ehrhart, opts]
+];
+
+WeightedHStarDilateAnalysis[assoc_, baseValues_List, dilates_List, opts : OptionsPattern[]] := Module[
+    {hstar, paramAssoc, params, z, wp, tol, baseVec, results},
+    hstar = If[KeyExistsQ[assoc, "SeriesVariable"] && KeyExistsQ[assoc, "ParametricResult"],
+        assoc,
+        WeightedHStarPolynomial[assoc]
+    ];
+    If[hstar === $Failed, Return[$Failed]];
+    paramAssoc = hstar["ParametricResult"];
+    params = Lookup[paramAssoc, "ParameterSymbols", Missing["KeyAbsent", "ParameterSymbols"]];
+    If[! ListQ[params] || Length[params] =!= Length[baseValues],
+        Message[WeightedHStarDilateAnalysis::params, Length[params]]; Return[$Failed]
+    ];
+    baseVec = baseValues;
+    z = hstar["SeriesVariable"];
+    wp = OptionValue["WorkingPrecision"];
+    tol = OptionValue["RootTolerance"];
+    results = Table[
+        With[{rules = Thread[params -> r*baseVec]},
+            Module[{poly = Expand[hstar["Polynomial"] /. rules], coeffs, signPattern,
+                    nonZeroSigns, sameSignQ, rootPairs, rootVals, allRealQ, negRealQ},
+                coeffs = CoefficientList[poly, z];
+                signPattern = Sign[coeffs];
+                nonZeroSigns = DeleteCases[signPattern, 0];
+                sameSignQ = (nonZeroSigns === {} || Length[DeleteDuplicates[nonZeroSigns]] == 1);
+                rootPairs = Quiet[NSolve[poly == 0, z, WorkingPrecision -> wp]];
+                rootVals = z /. rootPairs;
+                allRealQ = AllTrue[rootVals, Abs[Im[#]] <= tol &];
+                negRealQ = allRealQ && AllTrue[rootVals, Re[#] < -tol &];
+                <|
+                    "Scale" -> r,
+                    "Polynomial" -> poly,
+                    "Coefficients" -> coeffs,
+                    "SignPattern" -> signPattern,
+                    "SameSignQ" -> sameSignQ,
+                    "Roots" -> rootVals,
+                    "AllRealRootsQ" -> allRealQ,
+                    "AllNegativeRealRootsQ" -> negRealQ
+                |>
+            ]
+        ],
+        {r, dilates}
+    ];
+    <|
+        "Results" -> results,
+        "SeriesVariable" -> z,
+        "ParametricResult" -> paramAssoc,
+        "BaseValues" -> baseVec,
+        "WorkingPrecision" -> wp,
+        "RootTolerance" -> tol
+    |>
 ];
 
 (* Helper implementations *)

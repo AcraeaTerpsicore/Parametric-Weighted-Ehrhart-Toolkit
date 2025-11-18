@@ -28,8 +28,10 @@ In the code we first triangulate $P_A(\mathbf{b})$, integrate $w$ over each simp
 
 ## Weighted $h^*$-polynomial extraction
 
-Let $d$ denote the polytope dimension and $m$ the degree of the homogeneous weight.  Once the weighted Ehrhart polynomial $\ehr_{P,w}(t)$ is known, the coefficients of the weighted $h^*$-polynomial $h_{P,w}^*(z) = \sum_{i=0}^{d+m} h_i z^i$ are determined by
+Let $d$ denote the polytope dimension and $m$ the degree of the homogeneous weight.  Once the weighted Ehrhart polynomial ${\text{ehr}}_{P,w}(t)$ is known, the coefficients of the weighted $h^*$-polynomial $h_{P,w}^*(z) = \sum_{i=0}^{d+m} h_i z^i$ are determined by
 \[
-\sum_{t \ge 0} \ehr_{P,w}(t)\, z^t = \frac{h_{P,w}^*(z)}{(1-z)^{d+m+1}}.
+\sum_{t \ge 0} {\text{ehr}}_{P,w}(t)\, z^t = \frac{h_{P,w}^*(z)}{(1-z)^{d+m+1}}.
 \]
-Since $\ehr_{P,w}(t)$ is a degree-$d+m$ polynomial, we expand it in the monomial basis $\{t^k\}_{k=0}^{d+m}$ and use the Eulerian generating identity $\sum_{t \ge 0} t^k z^t = \frac{A_k(z)}{(1-z)^{k+1}}$, where $A_k(z)$ is the $k$th Eulerian polynomial.  Multiplying the resulting rational function by $(1-z)^{d+m+1}$ produces $h_{P,w}^*(z)$ as a bona fide polynomial, matching the convention from the reference paper.
+Since ${\text{ehr}}_{P,w}(t)$ is a degree-$d+m$ polynomial, we expand it in the monomial basis $\{t^k\}_{k=0}^{d+m}$ and use the Eulerian generating identity $\sum_{t \ge 0} t^k z^t = \frac{A_k(z)}{(1-z)^{k+1}}$, where $A_k(z)$ is the $k$th Eulerian polynomial.  Multiplying the resulting rational function by $(1-z)^{d+m+1}$ produces $h_{P,w}^*(z)$ as a bona fide polynomial, matching the convention from the reference paper.
+
+Once a symbolic expression for $h_{P,w}^*(z)$ is available, dilates $rP$ are handled by the substitution $b_i \mapsto r\, b_i$ before evaluating the $z$-polynomial.  This reuse of the parametric formula underlies the `WeightedHStarDilateAnalysis` utility, which probes the coefficient signs and roots of $h_{rP,w}^*(z)$ for multiple scales, echoing Theorem 4.5.

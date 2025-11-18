@@ -65,3 +65,13 @@ checkVals = Table[
     {k, 0, totalDeg}
 ];
 Print["h^* reconstruction check (t, Ehrhart(t), reconstructed):", checkVals];
+
+(* Analyze dilates and their h^* behaviour *)
+dilateAnalysis = WeightedHStarDilateAnalysis[paramResult, sampleB, {1, 2, 5}];
+analysisRows = dilateAnalysis["Results"] /. rAssoc_Association :> {
+     rAssoc["Scale"],
+     rAssoc["SameSignQ"],
+     rAssoc["AllRealRootsQ"],
+     rAssoc["AllNegativeRealRootsQ"]
+};
+Print["Dilate summary (r, same-sign?, all-real?, all-negative-real?):", analysisRows];
