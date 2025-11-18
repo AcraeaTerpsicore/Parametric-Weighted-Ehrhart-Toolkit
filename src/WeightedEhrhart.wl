@@ -4,6 +4,7 @@ ParametricWeightedIntegerPointCount::usage = "ParametricWeightedIntegerPointCoun
 WeightedEhrhartPolynomial::usage = "WeightedEhrhartPolynomial[result] or WeightedEhrhartPolynomial[A, b0, w] returns the weighted Ehrhart polynomial in the dilation parameter t.";
 EvaluateParametricCount::usage = "EvaluateParametricCount[result, values] substitutes the parameter values into the polynomial returned by ParametricWeightedIntegerPointCount.";
 ToddOperator::usage = "ToddOperator[expr, vars] applies the (multi-variate) Todd operator with respect to the perturbation variables vars.";
+WeightedHStarPolynomial::usage = "WeightedHStarPolynomial[result] or WeightedHStarPolynomial[A, b0, w] returns the weighted h^*-polynomial h_{P,w}^*(z).";
 
 Begin["`Private`"];
 
@@ -14,6 +15,7 @@ ParametricWeightedIntegerPointCount::novtx = "No vertices were detected for the 
 ParametricWeightedIntegerPointCount::simplices = "Failed to build a triangulation for the supplied polytope.";
 EvaluateParametricCount::params = "Expected `1` parameter values for substitution.";
 WeightedEhrhartPolynomial::assoc = "WeightedEhrhartPolynomial received an association without a parametric polynomial.";
+WeightedHStarPolynomial::dim = "Unable to determine the polytope dimension and weight degree needed for the weighted h^* computation.";
 
 Options[ParametricWeightedIntegerPointCount] = {
     "ParameterSymbols" -> Automatic,
@@ -25,6 +27,7 @@ Options[ParametricWeightedIntegerPointCount] = {
 };
 
 Options[WeightedEhrhartPolynomial] = {"ScaleSymbol" -> Symbol["t"]};
+Options[WeightedHStarPolynomial] = {"SeriesVariable" -> Symbol["z"]};
 
 ParametricWeightedIntegerPointCount[A_List?MatrixQ, b0_List, weight_, opts : OptionsPattern[]] := Module[
     {
@@ -71,6 +74,7 @@ ParametricWeightedIntegerPointCount[A_List?MatrixQ, b0_List, weight_, opts : Opt
         "PerturbationSymbols" -> hSymbols,
         "WeightExpression" -> weightExpr,
         "WeightDegree" -> weightDegree,
+        "Dimension" -> d,
         "Vertices" -> buildVertexAssociations[vertexCoords, vertexFacets, symbolicVertices],
         "Simplices" -> simplexData,
         "IntegralBeforeTodd" -> integralExpr
@@ -88,7 +92,14 @@ WeightedEhrhartPolynomial[assoc_Association, opts : OptionsPattern[]] := Module[
     params = assoc["ParameterSymbols"];
     expr = assoc["Polynomial"];
     ehrhart = Expand[expr /. Thread[params -> t*params]];
-    <|"Polynomial" -> ehrhart, "ScaleSymbol" -> t, "ParameterSymbols" -> params, "ParametricResult" -> assoc|>
+    <|
+        "Polynomial" -> ehrhart,
+        "ScaleSymbol" -> t,
+        "ParameterSymbols" -> params,
+        "ParametricResult" -> assoc,
+        "Dimension" -> Lookup[assoc, "Dimension", Missing["KeyAbsent", "Dimension"]],
+        "WeightDegree" -> Lookup[assoc, "WeightDegree", Missing["KeyAbsent", "WeightDegree"]]
+    |>
 ];
 
 WeightedEhrhartPolynomial[A_List?MatrixQ, b0_List, weight_, opts : OptionsPattern[]] := Module[
@@ -110,6 +121,44 @@ EvaluateParametricCount[result_Association, values_List] := Module[
 ];
 
 ToddOperator[expr_, vars_List] := Fold[toddUnivariate, expr, vars];
+
+WeightedHStarPolynomial[assoc_Association, opts : OptionsPattern[]] := Module[
+    {
+        ehrhartAssoc, paramAssoc, dim, weightDeg, totalDeg, tVar, coeffs, z, gf,
+        numerator
+    },
+    ehrhartAssoc = If[KeyExistsQ[assoc, "ScaleSymbol"], assoc, WeightedEhrhartPolynomial[assoc]];
+    If[ehrhartAssoc === $Failed, Return[$Failed]];
+    paramAssoc = Lookup[ehrhartAssoc, "ParametricResult", assoc];
+    dim = Lookup[paramAssoc, "Dimension", Missing["KeyAbsent", "Dimension"]];
+    weightDeg = Lookup[paramAssoc, "WeightDegree", Missing["KeyAbsent", "WeightDegree"]];
+    If[ ! (IntegerQ[dim] && IntegerQ[weightDeg]),
+        Message[WeightedHStarPolynomial::dim]; Return[$Failed]
+    ];
+    totalDeg = dim + weightDeg;
+    z = OptionValue["SeriesVariable"];
+    tVar = Lookup[ehrhartAssoc, "ScaleSymbol", Symbol["t"]];
+    coeffs = CoefficientList[Expand[ehrhartAssoc["Polynomial"]], tVar];
+    gf = Sum[
+        coeffs[[k + 1]]*eulerianPolynomial[k, z]/(1 - z)^(k + 1),
+        {k, 0, Length[coeffs] - 1}
+    ];
+    numerator = Expand@Normal@Series[(1 - z)^(totalDeg + 1)*gf, {z, 0, totalDeg}];
+    <|
+        "Polynomial" -> numerator,
+        "SeriesVariable" -> z,
+        "TotalDegree" -> totalDeg,
+        "Ehrhart" -> ehrhartAssoc,
+        "ParametricResult" -> paramAssoc
+    |>
+];
+
+WeightedHStarPolynomial[A_List?MatrixQ, b0_List, weight_, opts : OptionsPattern[]] := Module[
+    {ehrhart},
+    ehrhart = WeightedEhrhartPolynomial[A, b0, weight];
+    If[ehrhart === $Failed, Return[$Failed]];
+    WeightedHStarPolynomial[ehrhart, opts]
+];
 
 (* Helper implementations *)
 
@@ -259,6 +308,17 @@ toddUnivariate[expr_, var_] := Module[{deg = Exponent[expr, var]},
     If[deg === -Infinity, Return[expr]];
     Sum[(-1)^k*BernoulliB[k]/k!*D[expr, {var, k}], {k, 0, deg}]
 ];
+
+eulerianNumber[0, 0] := 1;
+eulerianNumber[0, _Integer?Positive] := 0;
+eulerianNumber[n_Integer?Positive, m_Integer] /; (0 <= m < n) := Sum[
+    (-1)^j*Binomial[n + 1, j]*(m + 1 - j)^n,
+    {j, 0, m + 1}
+];
+eulerianNumber[_, _] := 0;
+
+eulerianPolynomial[0, _] := 1;
+eulerianPolynomial[k_Integer?Positive, z_] := Sum[eulerianNumber[k, j] z^(j + 1), {j, 0, k - 1}];
 
 End[];
 EndPackage[];

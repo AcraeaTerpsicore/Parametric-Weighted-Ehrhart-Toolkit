@@ -39,3 +39,29 @@ scaledB = testT*sampleB;
 scaledEval = EvaluateParametricCount[paramResult, scaledB];
 scaledSum = latticeSum[scaledB];
 Print["Ehrhart(t) vs brute force at t=", testT, ":", {ehrhart["Polynomial"] /. ehrhart["ScaleSymbol"] -> testT /. Thread[paramResult["ParameterSymbols"] -> sampleB], scaledSum}];
+
+hstar = WeightedHStarPolynomial[ehrhart];
+z = hstar["SeriesVariable"];
+Print["Weighted h^*-polynomial:", hstar["Polynomial"]];
+
+(* Verify Ehrhart polynomial reconstruction from h^* coefficients *)
+hCoeffs = CoefficientList[hstar["Polynomial"], z];
+totalDeg = hstar["TotalDegree"];
+tVar = ehrhart["ScaleSymbol"];
+params = paramResult["ParameterSymbols"];
+reconstruct[tt_, paramVec_] := Sum[
+    hCoeffs[[i + 1]]*Binomial[tt + totalDeg - i, totalDeg],
+    {i, 0, totalDeg}
+] /. Thread[params -> paramVec];
+
+checkVals = Table[
+    With[{tVal = k},
+        {
+            tVal,
+            (ehrhart["Polynomial"] /. tVar -> tVal /. Thread[params -> sampleB]),
+            reconstruct[tVal, sampleB]
+        }
+    ],
+    {k, 0, totalDeg}
+];
+Print["h^* reconstruction check (t, Ehrhart(t), reconstructed):", checkVals];
