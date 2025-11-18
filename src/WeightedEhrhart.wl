@@ -6,6 +6,7 @@ EvaluateParametricCount::usage = "EvaluateParametricCount[result, values] substi
 ToddOperator::usage = "ToddOperator[expr, vars] applies the (multi-variate) Todd operator with respect to the perturbation variables vars.";
 WeightedHStarPolynomial::usage = "WeightedHStarPolynomial[result] or WeightedHStarPolynomial[A, b0, w] returns the weighted h^*-polynomial h_{P,w}^*(z).";
 WeightedHStarDilateAnalysis::usage = "WeightedHStarDilateAnalysis[result, baseValues, dilates] studies h^*_{rP,w}(z) for the supplied scales r.";
+ParametricWeightedIntegerPointCountAlgorithm::usage = "ParametricWeightedIntegerPointCountAlgorithm[A, b0, w] returns an association describing the three steps of Algorithm 1 (triangulation, integration, Todd application) together with the final polynomial.";
 
 Begin["`Private`"];
 
@@ -18,6 +19,7 @@ EvaluateParametricCount::params = "Expected `1` parameter values for substitutio
 WeightedEhrhartPolynomial::assoc = "WeightedEhrhartPolynomial received an association without a parametric polynomial.";
 WeightedHStarPolynomial::dim = "Unable to determine the polytope dimension and weight degree needed for the weighted h^* computation.";
 WeightedHStarDilateAnalysis::params = "Expected `1` parameter values for the base right-hand side.";
+ParametricWeightedIntegerPointCountAlgorithm::assoc = "ParametricWeightedIntegerPointCountAlgorithm requires a successful call to ParametricWeightedIntegerPointCount.";
 
 Options[ParametricWeightedIntegerPointCount] = {
     "ParameterSymbols" -> Automatic,
@@ -164,6 +166,32 @@ WeightedHStarPolynomial[A_List?MatrixQ, b0_List, weight_, opts : OptionsPattern[
     ehrhart = WeightedEhrhartPolynomial[A, b0, weight];
     If[ehrhart === $Failed, Return[$Failed]];
     WeightedHStarPolynomial[ehrhart, opts]
+];
+
+ParametricWeightedIntegerPointCountAlgorithm[A_List?MatrixQ, b0_List, weight_, opts : OptionsPattern[]] := Module[
+    {result, filters, triangulationStep, integrationStep, toddStep},
+    filters = FilterRules[{opts}, Options[ParametricWeightedIntegerPointCount]];
+    result = ParametricWeightedIntegerPointCount[A, b0, weight, Sequence @@ filters];
+    If[result === $Failed, Message[ParametricWeightedIntegerPointCountAlgorithm::assoc]; Return[$Failed]];
+    triangulationStep = <|
+        "Description" -> "Step 1: triangulate the smooth polytope P_A(b^0).",
+        "Vertices" -> result["Vertices"],
+        "Simplices" -> result["Simplices"]
+    |>;
+    integrationStep = <|
+        "Description" -> "Step 2: integrate the weight over P_A(b+h) via the simplex formula.",
+        "IntegralPolynomial" -> result["IntegralBeforeTodd"]
+    |>;
+    toddStep = <|
+        "Description" -> "Step 3: apply the multivariate Todd operator and set h=0.",
+        "Polynomial" -> result["Polynomial"]
+    |>;
+    <|
+        "TriangulationStep" -> triangulationStep,
+        "IntegrationStep" -> integrationStep,
+        "ToddStep" -> toddStep,
+        "Result" -> result
+    |>
 ];
 
 WeightedHStarDilateAnalysis[assoc_, baseValues_List, dilates_List, opts : OptionsPattern[]] := Module[

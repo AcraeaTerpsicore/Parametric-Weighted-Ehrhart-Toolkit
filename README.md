@@ -35,27 +35,33 @@ This repository contains a Wolfram Language implementation of the algorithm sket
    result = ParametricWeightedIntegerPointCount[A, b0, weight];
    ```
    The association stored in `result` has keys `"Polynomial"` (the symbolic formula), `"Vertices"`/`"Simplices"` (triangulation data), and the `"PerturbationSymbols"` used by the Todd operator.
-3. Evaluate at a specific right-hand side `b`:
+3. Inspect Algorithm 1’s intermediate steps:
+   ```wl
+   algo = ParametricWeightedIntegerPointCountAlgorithm[A, b0, weight];
+   algo["TriangulationStep"]["Simplices"]
+   ```
+   Each of the three entries describes one line of Algorithm 1 (triangulation, integration, and applying the Todd operator), providing a direct bridge between the paper and the implementation.
+4. Evaluate at a specific right-hand side `b`:
    ```wl
    EvaluateParametricCount[result, {2, 0, 3, 0}]
    ```
-4. Request the weighted Ehrhart polynomial in the dilation parameter `t`:
+5. Request the weighted Ehrhart polynomial in the dilation parameter `t`:
    ```wl
    ehrhart = WeightedEhrhartPolynomial[result];
    ehrhart["Polynomial"] /. ehrhart["ScaleSymbol"] -> 3 /. Thread[result["ParameterSymbols"] -> {2, 0, 3, 0}]
    ```
-5. Extract the weighted $h^*$-polynomial (numerator of the weighted Ehrhart series):
+6. Extract the weighted $h^*$-polynomial (numerator of the weighted Ehrhart series):
    ```wl
    hstar = WeightedHStarPolynomial[ehrhart];
    hstar["Polynomial"]
    ```
    The coefficients of `hstar["Polynomial"]` can be paired with binomial coefficients $\binom{t + d + m - i}{d + m}$ to reconstruct ${\text{ehr}}_{P,w}(t)$.
-6. Investigate large dilates using the helper described in Theorem 4.5:
+7. Investigate large dilates using the helper described in Theorem 4.5:
    ```wl
    WeightedHStarDilateAnalysis[result, {2, 0, 3, 0}, {1, 2, 5}]
    ```
    The returned association lists, for each scale $r$, the numeric $h^*_{rP,w}(z)$, its coefficient sign pattern, and whether all roots are real (or negative real).
-7. For a fully scripted demo (including brute-force validations of the weighted Ehrhart and weighted $h^*$ polynomials, plus dilate diagnostics) run:
+8. For a fully scripted demo (including brute-force validations of the weighted Ehrhart and weighted $h^*$ polynomials, plus dilate diagnostics) run:
    ```bash
    wolframscript -file examples/alcoved-demo.wl
    ```

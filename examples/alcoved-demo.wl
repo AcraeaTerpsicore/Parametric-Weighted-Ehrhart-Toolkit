@@ -10,6 +10,13 @@ paramResult = ParametricWeightedIntegerPointCount[A, b0, weight,
    "ParameterSymbols" -> {bx, bx0, by, by0}];
 Print["Parametric weighted count:", Simplify[paramResult["Polynomial"]]];
 
+algorithmReport = ParametricWeightedIntegerPointCountAlgorithm[A, b0, weight,
+   "ParameterSymbols" -> {bx, bx0, by, by0}];
+Print["Algorithm 1 summary:"];
+Print["  Triangulation simplices: ", algorithmReport["TriangulationStep"]["Simplices"]];
+Print["  Integration polynomial: ", algorithmReport["IntegrationStep"]["IntegralPolynomial"]];
+Print["  Todd step polynomial: ", algorithmReport["ToddStep"]["Polynomial"]];
+
 vars = Array[x, 2];
 perturbSymbols = paramResult["PerturbationSymbols"];
 zeroPerturb = ConstantArray[0, Length[perturbSymbols]];
