@@ -8,6 +8,8 @@ WeightedHStarPolynomial::usage = "WeightedHStarPolynomial[result] or WeightedHSt
 WeightedHStarDilateAnalysis::usage = "WeightedHStarDilateAnalysis[result, baseValues, dilates] studies h^*_{rP,w}(z) for the supplied scales r.";
 ParametricWeightedIntegerPointCountAlgorithm::usage = "ParametricWeightedIntegerPointCountAlgorithm[A, b0, w] returns an association describing the three steps of Algorithm 1 (triangulation, integration, Todd application) together with the final polynomial.";
 WeightedHStarPositivityRegion::usage = "WeightedHStarPositivityRegion[result, baseValues, weightParameters] returns the inequalities on the weight parameters that ensure nonnegative weighted h^* coefficients.";
+WeightedHStarImageSpace::usage = "WeightedHStarImageSpace[result, baseValues, weightParameters] returns the linear map and rank describing the image L_{P,m} of the weight-to-h^* transformation.";
+WeightedHStarSignPatterns::usage = "WeightedHStarSignPatterns[result, baseValues, weightParameters, parameterSamples] evaluates $h^*$ for each parameter sample and records the coefficient sign patterns.";
 
 Begin["`Private`"];
 
@@ -22,6 +24,8 @@ WeightedHStarPolynomial::dim = "Unable to determine the polytope dimension and w
 WeightedHStarDilateAnalysis::params = "Expected `1` parameter values for the base right-hand side.";
 ParametricWeightedIntegerPointCountAlgorithm::assoc = "ParametricWeightedIntegerPointCountAlgorithm requires a successful call to ParametricWeightedIntegerPointCount.";
 WeightedHStarPositivityRegion::params = "Expected `1` parameter values for the base right-hand side.";
+WeightedHStarImageSpace::params = "Expected `1` parameter values for the base right-hand side.";
+WeightedHStarSignPatterns::params = "Expected `1` parameter values for the base right-hand side.";
 
 Options[ParametricWeightedIntegerPointCount] = {
     "ParameterSymbols" -> Automatic,
@@ -269,6 +273,70 @@ WeightedHStarPositivityRegion[assoc_, baseValues_List, weightParams_List] := Mod
         "CoefficientPolynomials" -> coeffs,
         "Inequalities" -> inequalities,
         "ReducedRegion" -> reduced,
+        "SeriesVariable" -> z,
+        "WeightParameters" -> weightParams,
+        "BaseValues" -> baseValues,
+        "ParametricResult" -> paramAssoc
+    |>
+];
+
+WeightedHStarImageSpace[assoc_, baseValues_List, weightParams_List] := Module[
+    {hstar, paramAssoc, params, z, baseSub, coeffs, matrix, rank, basisPolynomials},
+    hstar = If[KeyExistsQ[assoc, "SeriesVariable"] && KeyExistsQ[assoc, "ParametricResult"],
+        assoc,
+        WeightedHStarPolynomial[assoc]
+    ];
+    If[hstar === $Failed, Return[$Failed]];
+    paramAssoc = hstar["ParametricResult"];
+    params = Lookup[paramAssoc, "ParameterSymbols", Missing["KeyAbsent", "ParameterSymbols"]];
+    If[! ListQ[params] || Length[params] =!= Length[baseValues],
+        Message[WeightedHStarImageSpace::params, Length[params]]; Return[$Failed]
+    ];
+    z = hstar["SeriesVariable"];
+    baseSub = Expand[hstar["Polynomial"] /. Thread[params -> baseValues]];
+    coeffs = CoefficientList[baseSub, z];
+    matrix = Table[Coefficient[coeffs[[i]], weightParams[[j]]], {i, Length[coeffs]}, {j, Length[weightParams]}];
+    rank = MatrixRank[matrix];
+    basisPolynomials = Table[
+        Expand[baseSub /. Thread[weightParams -> UnitVector[Length[weightParams], j]]],
+        {j, Length[weightParams]}
+    ];
+    <|
+        "CoefficientMatrix" -> matrix,
+        "ImageDimension" -> rank,
+        "BasisFromMonomials" -> basisPolynomials,
+        "SeriesVariable" -> z,
+        "CoefficientPolynomials" -> coeffs,
+        "WeightParameters" -> weightParams,
+        "BaseValues" -> baseValues,
+        "ParametricResult" -> paramAssoc
+    |>
+];
+
+WeightedHStarSignPatterns[assoc_, baseValues_List, weightParams_List, samples_List] := Module[
+    {hstar, paramAssoc, params, z, baseSub, results},
+    hstar = If[KeyExistsQ[assoc, "SeriesVariable"] && KeyExistsQ[assoc, "ParametricResult"],
+        assoc,
+        WeightedHStarPolynomial[assoc]
+    ];
+    If[hstar === $Failed, Return[$Failed]];
+    paramAssoc = hstar["ParametricResult"];
+    params = Lookup[paramAssoc, "ParameterSymbols", Missing["KeyAbsent", "ParameterSymbols"]];
+    If[! ListQ[params] || Length[params] =!= Length[baseValues],
+        Message[WeightedHStarSignPatterns::params, Length[params]]; Return[$Failed]
+    ];
+    z = hstar["SeriesVariable"];
+    baseSub = Expand[hstar["Polynomial"] /. Thread[params -> baseValues]];
+    results = Table[
+        Module[{pattern, coeffVec},
+            coeffVec = CoefficientList[Expand[baseSub /. Thread[weightParams -> sample]], z];
+            pattern = Sign[coeffVec];
+            <|"Parameters" -> sample, "Coefficients" -> coeffVec, "SignPattern" -> pattern|>
+        ],
+        {sample, samples}
+    ];
+    <|
+        "Samples" -> results,
         "SeriesVariable" -> z,
         "WeightParameters" -> weightParams,
         "BaseValues" -> baseValues,

@@ -92,3 +92,15 @@ hstarPos = WeightedHStarPolynomial[paramPos];
 positivity = WeightedHStarPositivityRegion[hstarPos, sampleB, {a, b}];
 Print["Weighted h^* coefficient inequalities (in terms of a, b):", positivity["Inequalities"]];
 Print["Reduced cone for (a,b):", positivity["ReducedRegion"]];
+
+imageData = WeightedHStarImageSpace[hstarPos, sampleB, {a, b}];
+Print["Image dimension for L_{P,m}:", imageData["ImageDimension"]];
+Print["Coefficient matrix mapping (a,b) to h^* coefficients:", imageData["CoefficientMatrix"]];
+
+signSamples = {{1, 0}, {0, 1}, {1, -1}, {2, -1}};
+signReport = WeightedHStarSignPatterns[hstarPos, sampleB, {a, b}, signSamples];
+Print["Sign patterns for sample weights:"];
+Do[
+   Print["  params -> ", entry["Parameters"], ", pattern -> ", entry["SignPattern"]],
+   {entry, signReport["Samples"]}
+];
