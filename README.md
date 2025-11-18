@@ -61,7 +61,15 @@ This repository contains a Wolfram Language implementation of the algorithm sket
    WeightedHStarDilateAnalysis[result, {2, 0, 3, 0}, {1, 2, 5}]
    ```
    The returned association lists, for each scale $r$, the numeric $h^*_{rP,w}(z)$, its coefficient sign pattern, and whether all roots are real (or negative real).
-8. For a fully scripted demo (including brute-force validations of the weighted Ehrhart and weighted $h^*$ polynomials, plus dilate diagnostics) run:
+8. Explore the cone of weights that give nonnegative $h^*$ coefficients:
+   ```wl
+   weightParams = {c1, c2};
+   weight = Function[{x1, x2}, c1*x1 + c2*x2];
+   posResult = ParametricWeightedIntegerPointCount[A, b0, weight];
+   WeightedHStarPositivityRegion[posResult, {2, 0, 3, 0}, weightParams]
+   ```
+   The returned data include the coefficient inequalities and the `Reduce`d region in the weight-parameter space.
+9. For a fully scripted demo (including brute-force validations of the weighted Ehrhart and weighted $h^*$ polynomials, plus dilate/positivity diagnostics) run:
    ```bash
    wolframscript -file examples/alcoved-demo.wl
    ```
@@ -76,6 +84,6 @@ This repository contains a Wolfram Language implementation of the algorithm sket
 
 - **Dedicated alcoved-polytope pipeline (Status: Not started).** Section 3 of the reference paper develops specialised combinatorial data structures for type-$A$ alcoved polytopes (metric cones, refinement to maximal alcoved fans, etc.). Extending the package with constructors that ingest $(b_{ij})$-data directly and exploit the fixed $\binom{2d}{d}$ vertex structure would streamline the workflow for the catalog computations listed there.
 - **Weighted $h^*$ analyses (Status: In progress).** The new `WeightedHStarPolynomial` helper now constructs the numerator $h_{P,w}^*(z)$ from any parametric count, making it easy to study the sign patterns described in Sections 5–6. Future work could layer positivity-region exploration or automatic sampling over type cones on top of this foundation.
-- **Positivity-region explorer (Status: Not started).** Section 5 characterises the cone of weights whose weighted $h^*$-polynomial has nonnegative coefficients for a fixed polytope. Automating this by setting up the associated linear program, checking sign constraints, and sampling witnesses would make the theoretical discussion computational.
+- **Positivity-region explorer (Status: In progress).** `WeightedHStarPositivityRegion` fixes a polytope (by substituting a base vector $\mathbf b$) and returns the inequalities/`Reduce`d region describing all weights whose weighted $h^*$ coefficients are nonnegative, mirroring the description of Section 5. Further enhancements could incorporate random sampling or facet enumeration of the resulting cone.
 - **Sign-pattern and $L_{P,m}$ enumeration (Status: Not started).** Section 6 studies the image $L_{P,m}$ of the map sending degree-$m$ weights to weighted $h^*$-polynomials. Implementing routines to build a basis for $L_{P,m}$, detect its dimension, and enumerate sign patterns across alcoved type cones would reproduce the experiments from the paper.
 - **Large-dilate behaviour (Status: In progress).** The new `WeightedHStarDilateAnalysis` function takes a base right-hand side and a list of scales $r$, evaluates $h^*_{rP,w}(z)$, and reports coefficient sign patterns together with root diagnostics, providing computational evidence for Theorem 4.5. Further automation (e.g., adaptive searches for the first $r$ with log-concave coefficients) can be layered on top of this tool.

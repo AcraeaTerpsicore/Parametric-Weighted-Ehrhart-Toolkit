@@ -7,6 +7,7 @@ ToddOperator::usage = "ToddOperator[expr, vars] applies the (multi-variate) Todd
 WeightedHStarPolynomial::usage = "WeightedHStarPolynomial[result] or WeightedHStarPolynomial[A, b0, w] returns the weighted h^*-polynomial h_{P,w}^*(z).";
 WeightedHStarDilateAnalysis::usage = "WeightedHStarDilateAnalysis[result, baseValues, dilates] studies h^*_{rP,w}(z) for the supplied scales r.";
 ParametricWeightedIntegerPointCountAlgorithm::usage = "ParametricWeightedIntegerPointCountAlgorithm[A, b0, w] returns an association describing the three steps of Algorithm 1 (triangulation, integration, Todd application) together with the final polynomial.";
+WeightedHStarPositivityRegion::usage = "WeightedHStarPositivityRegion[result, baseValues, weightParameters] returns the inequalities on the weight parameters that ensure nonnegative weighted h^* coefficients.";
 
 Begin["`Private`"];
 
@@ -20,6 +21,7 @@ WeightedEhrhartPolynomial::assoc = "WeightedEhrhartPolynomial received an associ
 WeightedHStarPolynomial::dim = "Unable to determine the polytope dimension and weight degree needed for the weighted h^* computation.";
 WeightedHStarDilateAnalysis::params = "Expected `1` parameter values for the base right-hand side.";
 ParametricWeightedIntegerPointCountAlgorithm::assoc = "ParametricWeightedIntegerPointCountAlgorithm requires a successful call to ParametricWeightedIntegerPointCount.";
+WeightedHStarPositivityRegion::params = "Expected `1` parameter values for the base right-hand side.";
 
 Options[ParametricWeightedIntegerPointCount] = {
     "ParameterSymbols" -> Automatic,
@@ -243,6 +245,34 @@ WeightedHStarDilateAnalysis[assoc_, baseValues_List, dilates_List, opts : Option
         "BaseValues" -> baseVec,
         "WorkingPrecision" -> wp,
         "RootTolerance" -> tol
+    |>
+];
+
+WeightedHStarPositivityRegion[assoc_, baseValues_List, weightParams_List] := Module[
+    {hstar, paramAssoc, params, z, baseSub, coeffs, inequalities, reduced},
+    hstar = If[KeyExistsQ[assoc, "SeriesVariable"] && KeyExistsQ[assoc, "ParametricResult"],
+        assoc,
+        WeightedHStarPolynomial[assoc]
+    ];
+    If[hstar === $Failed, Return[$Failed]];
+    paramAssoc = hstar["ParametricResult"];
+    params = Lookup[paramAssoc, "ParameterSymbols", Missing["KeyAbsent", "ParameterSymbols"]];
+    If[! ListQ[params] || Length[params] =!= Length[baseValues],
+        Message[WeightedHStarPositivityRegion::params, Length[params]]; Return[$Failed]
+    ];
+    z = hstar["SeriesVariable"];
+    baseSub = Expand[hstar["Polynomial"] /. Thread[params -> baseValues]];
+    coeffs = CoefficientList[baseSub, z];
+    inequalities = Thread[coeffs >= 0];
+    reduced = Quiet[Reduce[inequalities, weightParams, Reals]];
+    <|
+        "CoefficientPolynomials" -> coeffs,
+        "Inequalities" -> inequalities,
+        "ReducedRegion" -> reduced,
+        "SeriesVariable" -> z,
+        "WeightParameters" -> weightParams,
+        "BaseValues" -> baseValues,
+        "ParametricResult" -> paramAssoc
     |>
 ];
 

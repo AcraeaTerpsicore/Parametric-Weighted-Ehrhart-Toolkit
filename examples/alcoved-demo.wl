@@ -82,3 +82,13 @@ analysisRows = dilateAnalysis["Results"] /. rAssoc_Association :> {
      rAssoc["AllNegativeRealRootsQ"]
 };
 Print["Dilate summary (r, same-sign?, all-real?, all-negative-real?):", analysisRows];
+
+(* Positivity region for a symbolic weight *)
+Clear[a, b];
+weightPos = Function[{x1, x2}, a*x1 + b*x2];
+paramPos = ParametricWeightedIntegerPointCount[A, b0, weightPos,
+   "ParameterSymbols" -> {bx, bx0, by, by0}];
+hstarPos = WeightedHStarPolynomial[paramPos];
+positivity = WeightedHStarPositivityRegion[hstarPos, sampleB, {a, b}];
+Print["Weighted h^* coefficient inequalities (in terms of a, b):", positivity["Inequalities"]];
+Print["Reduced cone for (a,b):", positivity["ReducedRegion"]];

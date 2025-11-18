@@ -6,3 +6,4 @@
   - Evaluates the weighted Ehrhart polynomial at $t=3$ and compares it with the brute-force count.
   - Builds the weighted $h^*$-polynomial via `WeightedHStarPolynomial` and double-checks that its coefficients reproduce ${\text{ehr}}_{P,w}(t)$ through the binomial relation.
   - Calls `WeightedHStarDilateAnalysis` for scales $\{1,2,5\}$ to summarize coefficient sign patterns and root behaviour of $h^*_{rP,w}(z)$.
+  - Uses `WeightedHStarPositivityRegion` on a symbolic weight to describe the cone of coefficients guaranteeing nonnegative weighted $h^*$ entries.
